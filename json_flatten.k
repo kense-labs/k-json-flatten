@@ -1,7 +1,7 @@
 namespace json_flatten;
 
 import std;
-import .internal.core;
+import .internal.json_flatten_core;
 
 struct FlatItem {
     path:  u8[..95] = "",
@@ -30,19 +30,19 @@ recursive fn walk_obj(src: const u8[:], p: i64&, prefix: const u8[:], depth: i64
     if depth > max_depth {
         return 2;
     }
-    core::skip_ws(src, p);
+    json_flatten_core::skip_ws(src, p);
     if p >= src.len || src[p] != 123 {
         return 1;
     }
     p += 1;
-    core::skip_ws(src, p);
+    json_flatten_core::skip_ws(src, p);
     if p < src.len && src[p] == 125 {
         p += 1;
         return 0;
     }
     while p < src.len {
-        core::skip_ws(src, p);
-        let ks, ke, ok_k = core::read_str(src, p);
+        json_flatten_core::skip_ws(src, p);
+        let ks, ke, ok_k = json_flatten_core::read_str(src, p);
         if !ok_k {
             return 1;
         }
@@ -64,19 +64,19 @@ recursive fn walk_obj(src: const u8[:], p: i64&, prefix: const u8[:], depth: i64
             full[flen] = src[i];
             flen += 1;
         }
-        core::skip_ws(src, p);
+        json_flatten_core::skip_ws(src, p);
         if p >= src.len || src[p] != 58 {
             return 1;
         }
         p += 1;
-        core::skip_ws(src, p);
+        json_flatten_core::skip_ws(src, p);
         if p < src.len && src[p] == 123 {
             let rc_sub = walk_obj(src, p, full[..flen], depth + 1, max_depth, out);
             if rc_sub != 0 {
                 return rc_sub;
             }
         } else {
-            let vs, ve, ok_v = core::read_prim(src, p);
+            let vs, ve, ok_v = json_flatten_core::read_prim(src, p);
             if !ok_v || ve - vs > 63 {
                 return 1;
             }
@@ -86,7 +86,7 @@ recursive fn walk_obj(src: const u8[:], p: i64&, prefix: const u8[:], depth: i64
             out.items[out.count] = FlatItem { path: full[..flen], value: src[vs..ve] };
             out.count += 1;
         }
-        core::skip_ws(src, p);
+        json_flatten_core::skip_ws(src, p);
         if p < src.len && src[p] == 44 {
             p += 1;
         } else if p < src.len && src[p] == 125 {
@@ -106,7 +106,7 @@ fn flatten_paths(src: const u8[:], max_depth: i64, out: FlatTable&) -> i64 {
     if rc != 0 {
         return rc;
     }
-    core::skip_ws(src, p);
+    json_flatten_core::skip_ws(src, p);
     if p != src.len {
         return 1;
     }

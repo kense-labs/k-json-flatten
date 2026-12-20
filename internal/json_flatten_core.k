@@ -1,4 +1,4 @@
-namespace core;
+namespace json_flatten_core;
 
 import std;
 

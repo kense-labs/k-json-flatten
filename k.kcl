@@ -1,6 +1,6 @@
 package {
     name = "json_flatten"
-    version = "0.1.0"
+    version = "0.1.1"
     license = "MIT"
     edition = "2026"
     description = "K0234 K 路径扁平化 (数据格式与安全 / 结构化数据)"
