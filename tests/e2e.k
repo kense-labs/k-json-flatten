@@ -12,5 +12,23 @@ fn main() {
     let rc_d = json_flatten::flatten_paths("{\"a\":{\"b\":{\"c\":1}}}", 2, tbl);
     assert(rc_d == 2 && json_flatten::flatten_diagnostic(rc_d) == "depth_exceeded");
     assert(tbl.count == 2);
+
+    // Empty object, whitespace, escapes, invalid JSON, capacity & diagnostics
+    var t2 = json_flatten::FlatTable { .. };
+    assert(json_flatten::flatten_paths(" { } ", 4, t2) == 0 && t2.count == 0);
+    assert(json_flatten::flatten_paths("{\"a\\\"b\":\"v\"}", 4, t2) == 0 && t2.count == 1);
+    assert(json_flatten::flatten_paths("bad", 4, t2) == 1);
+    assert(json_flatten::flatten_paths("{1:2}", 4, t2) == 1);
+    assert(json_flatten::flatten_paths("{\"unterm", 4, t2) == 1);
+    assert(json_flatten::flatten_paths("{\"a\" 1}", 4, t2) == 1);
+    assert(json_flatten::flatten_paths("{\"a\":", 4, t2) == 1);
+    assert(json_flatten::flatten_paths("{\"a\":1 x}", 4, t2) == 1);
+    assert(json_flatten::flatten_paths("{\"a\":1,", 4, t2) == 1);
+    assert(json_flatten::flatten_paths("{\"a\":1}x", 4, t2) == 1);
+    assert(json_flatten::flatten_paths("{\"012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345\":1}", 4, t2) == 3);
+    assert(json_flatten::flatten_paths("{\"k0\":0,\"k1\":1,\"k2\":2,\"k3\":3,\"k4\":4,\"k5\":5,\"k6\":6,\"k7\":7,\"k8\":8,\"k9\":9,\"k10\":10,\"k11\":11,\"k12\":12,\"k13\":13,\"k14\":14,\"k15\":15,\"k16\":16,\"k17\":17,\"k18\":18,\"k19\":19,\"k20\":20,\"k21\":21,\"k22\":22,\"k23\":23,\"k24\":24,\"k25\":25,\"k26\":26,\"k27\":27,\"k28\":28,\"k29\":29,\"k30\":30,\"k31\":31,\"k32\":32}", 4, t2) == 3);
+    assert(json_flatten::flatten_diagnostic(0) == "ok");
+    assert(json_flatten::flatten_diagnostic(1) == "invalid_json");
+    assert(json_flatten::flatten_diagnostic(3) == "capacity_exceeded");
     print("E2E OK");
 }
