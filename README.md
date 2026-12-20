@@ -1,6 +1,6 @@
 # k-json-flatten
 
-K0234 · 路径扁平化 · **v0.1.0** · K `>=0.8.5` · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
+K0234 · 路径扁平化 · **v0.1.1** · K `>=0.8.5` · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
 
 嵌套 JSON 对象路径扁平化，按点分隔符生成 key.path=val 条目，严格限制嵌套深度并拒绝非法 JSON。
 
@@ -11,7 +11,7 @@ K0234 · 路径扁平化 · **v0.1.0** · K `>=0.8.5` · [MIT](LICENSE) · [生�
 在消费项目运行以下命令安装并锁定兼容版本，随后在源码中 `import json_flatten;`：
 
 ```sh
-k add kense-labs/k-json-flatten --version "^0.1.0"
+k add kense-labs/k-json-flatten --version "^0.1.1"
 k lock
 k audit
 ```
