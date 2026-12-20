@@ -1,0 +1,8 @@
+{
+  "scope": "嵌套 JSON 对象路径扁平化，按点分隔符生成 key.path=val 条目，严格限制嵌套深度并拒绝非法 JSON。",
+  "domain": "覆盖深度 1..4 嵌套对象、最大深度限制 1..4 与畸形括号组合共 32 组样本。",
+  "mutant": [
+    "if depth > max_depth {",
+    "if depth > max_depth + 32 {"
+  ]
+}
