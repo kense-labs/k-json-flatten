@@ -2,6 +2,14 @@
 
 All notable changes to `k-json-flatten` follow [SemVer 2.0.0](https://semver.org/) and the K ecosystem versioning policy.
 
+## [0.2.0] - 2026-12-22
+
+### Added
+- Added `find_path`, `has_path`, `get_value`, and `count_prefix` lookup helpers for `FlatTable`.
+
+### Changed
+- Reused a single prefix buffer across `walk_obj` recursion and copied only populated `FlatItem` entries in `flatten_paths`.
+
 ## [0.1.3] - 2026-12-21
 
 ### Performance & Verification

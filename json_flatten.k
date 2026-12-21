@@ -13,7 +13,7 @@ struct FlatTable {
     count: i64          = 0,
 }
 
-fn flatten_diagnostic(rc: i64) -> const u8[:] {
+inline fn flatten_diagnostic(rc: i64) -> const u8[:] {
     if rc == 0 {
         return "ok";
     }
@@ -26,52 +26,87 @@ fn flatten_diagnostic(rc: i64) -> const u8[:] {
     return "capacity_exceeded";
 }
 
-recursive fn walk_obj(src: const u8[:], p: i64&, prefix: const u8[:], depth: i64, max_depth: i64, out: FlatTable&) -> i64 {
+fn find_path(tbl: FlatTable&, path: const u8[:]) -> i64 {
+    for i in tbl.count {
+        if tbl.items[i & 31].path[..] == path {
+            return i;
+        }
+    }
+    return -1;
+}
+
+inline fn has_path(tbl: FlatTable&, path: const u8[:]) -> bool {
+    return find_path(tbl, path) >= 0;
+}
+
+fn get_value(tbl: FlatTable&, path: const u8[:], out: u8[>..]&) -> bool {
+    let idx = find_path(tbl, path);
+    if idx < 0 {
+        return false;
+    }
+    out.append(tbl.items[idx & 31].value[..]);
+    return true;
+}
+
+fn count_prefix(tbl: FlatTable&, prefix: const u8[:]) -> i64 {
+    var total: i64 = 0;
+    let plen = prefix.len;
+    for i in tbl.count {
+        let p = tbl.items[i & 31].path[..];
+        if plen == 0 {
+            total += 1;
+        } else if p.len >= plen && p[0..plen] == prefix {
+            if p.len == plen || p[plen] == 46 {
+                total += 1;
+            }
+        }
+    }
+    return total;
+}
+
+recursive fn walk_obj(src: const u8[:], p: i64&, prefix: u8[95]&, plen: i64, depth: i64, max_depth: i64, out: FlatTable&) -> i64 {
     if depth > max_depth {
         return 2;
     }
+    let n = src.len;
     json_flatten_core::skip_ws(src, p);
-    if p >= src.len || json_flatten_core::_k_at(src[..], p) != 123 {
+    if p >= n || src[p] != 123 {
         return 1;
     }
     p += 1;
     json_flatten_core::skip_ws(src, p);
-    if p < src.len && json_flatten_core::_k_at(src[..], p) == 125 {
+    if p < n && src[p] == 125 {
         p += 1;
         return 0;
     }
-    while p < src.len {
+    while p < n {
         json_flatten_core::skip_ws(src, p);
         let ks, ke, ok_k = json_flatten_core::read_str(src, p);
         if !ok_k {
             return 1;
         }
-        let need_len = prefix.len + (if prefix.len > 0 { 1 } else { 0 }) + (ke - ks);
+        let klen = ke - ks;
+        let need_len = plen + (if plen > 0 { 1 } else { 0 }) + klen;
         if need_len > 95 {
             return 3;
         }
-        var full: u8[95] = [0; 95];
-        var flen: i64    = 0;
-        for i in prefix.len {
-            full[json_flatten_core::_k_idx(flen, 95)] = json_flatten_core::_k_at(prefix[..], i);
-            flen += 1;
-        }
+        var flen = plen;
         if flen > 0 {
-            full[json_flatten_core::_k_idx(flen, 95)] = 46;
+            prefix[flen] = 46;
             flen += 1;
         }
         for i in ks..ke {
-            full[json_flatten_core::_k_idx(flen, 95)] = json_flatten_core::_k_at(src[..], i);
+            prefix[flen] = src[i];
             flen += 1;
         }
         json_flatten_core::skip_ws(src, p);
-        if p >= src.len || json_flatten_core::_k_at(src[..], p) != 58 {
+        if p >= n || src[p] != 58 {
             return 1;
         }
         p += 1;
         json_flatten_core::skip_ws(src, p);
-        if p < src.len && json_flatten_core::_k_at(src[..], p) == 123 {
-            let rc_sub = walk_obj(src, p, json_flatten_core::_k_sub(full[..], 0, flen), depth + 1, max_depth, out);
+        if p < n && src[p] == 123 {
+            let rc_sub = walk_obj(src, p, prefix, flen, depth + 1, max_depth, out);
             if rc_sub != 0 {
                 return rc_sub;
             }
@@ -83,13 +118,13 @@ recursive fn walk_obj(src: const u8[:], p: i64&, prefix: const u8[:], depth: i64
             if out.count >= 32 {
                 return 3;
             }
-            out.items[(out.count) & 31] = FlatItem { path: json_flatten_core::_k_sub(full[..], 0, flen), value: json_flatten_core::_k_sub(src[..], vs, ve) };
+            out.items[out.count & 31] = FlatItem { path: prefix[0..flen], value: src[vs..ve] };
             out.count += 1;
         }
         json_flatten_core::skip_ws(src, p);
-        if p < src.len && json_flatten_core::_k_at(src[..], p) == 44 {
+        if p < n && src[p] == 44 {
             p += 1;
-        } else if p < src.len && json_flatten_core::_k_at(src[..], p) == 125 {
+        } else if p < n && src[p] == 125 {
             p += 1;
             return 0;
         } else {
@@ -100,9 +135,23 @@ recursive fn walk_obj(src: const u8[:], p: i64&, prefix: const u8[:], depth: i64
 }
 
 fn flatten_paths(src: const u8[:], max_depth: i64, out: FlatTable&) -> i64 {
-    var next = FlatTable { .. };
+    var prefix: u8[95] = [0; 95];
     var p: i64 = 0;
-    let rc = walk_obj(src, p, "", 1, max_depth, next);
+    if out.count == 0 {
+        let rc = walk_obj(src, p, prefix, 0, 1, max_depth, out);
+        if rc != 0 {
+            out.count = 0;
+            return rc;
+        }
+        json_flatten_core::skip_ws(src, p);
+        if p != src.len {
+            out.count = 0;
+            return 1;
+        }
+        return 0;
+    }
+    var next = FlatTable { .. };
+    let rc = walk_obj(src, p, prefix, 0, 1, max_depth, next);
     if rc != 0 {
         return rc;
     }
@@ -110,6 +159,9 @@ fn flatten_paths(src: const u8[:], max_depth: i64, out: FlatTable&) -> i64 {
     if p != src.len {
         return 1;
     }
-    out = next;
+    out.count = next.count;
+    for i in next.count {
+        out.items[i & 31] = next.items[i & 31];
+    }
     return 0;
 }

@@ -30,5 +30,15 @@ fn main() {
     assert(json_flatten::flatten_diagnostic(0) == "ok");
     assert(json_flatten::flatten_diagnostic(1) == "invalid_json");
     assert(json_flatten::flatten_diagnostic(3) == "capacity_exceeded");
+    assert(json_flatten::find_path(tbl, "db.host") == 0);
+    assert(json_flatten::find_path(tbl, "db.missing") == -1);
+    assert(json_flatten::has_path(tbl, "db.port") && !json_flatten::has_path(tbl, "db"));
+    var val_buf = str("");
+    assert(json_flatten::get_value(tbl, "db.host", val_buf) && val_buf[..] == "127.0.0.1");
+    assert(!json_flatten::get_value(tbl, "db.missing", val_buf));
+    assert(json_flatten::count_prefix(tbl, "db") == 2);
+    assert(json_flatten::count_prefix(tbl, "db.host") == 1);
+    assert(json_flatten::count_prefix(tbl, "other") == 0);
+    assert(json_flatten::count_prefix(tbl, "") == 2);
     print("E2E OK");
 }

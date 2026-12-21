@@ -3,8 +3,12 @@
 建议导入名为 `json_flatten`。以下为讨论用伪签名，未承诺 K ABI。
 
 ```text
-flatten_paths(input, options) -> Result
-flatten_diagnostic(error) -> Diagnostic
+flatten_paths(src, max_depth, out) -> i64
+find_path(tbl, path) -> i64
+has_path(tbl, path) -> bool
+get_value(tbl, path, out) -> bool
+count_prefix(tbl, prefix) -> i64
+flatten_diagnostic(rc) -> const u8[:]
 ```
 
 | 契约 | 含义 |

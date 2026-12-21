@@ -25,6 +25,8 @@ fn main() {
                 let actual = rc == 0;
                 let post = if expected {
                     tbl.count == 1 && tbl.items[0].value[..] == "7"
+                        && json_flatten::has_path(tbl, tbl.items[0].path[..])
+                        && json_flatten::count_prefix(tbl, "k") == 1
                 } else {
                     tbl.count == 0 && rc != 0
                 };
