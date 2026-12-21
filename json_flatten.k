@@ -31,12 +31,12 @@ recursive fn walk_obj(src: const u8[:], p: i64&, prefix: const u8[:], depth: i64
         return 2;
     }
     json_flatten_core::skip_ws(src, p);
-    if p >= src.len || src[p] != 123 {
+    if p >= src.len || json_flatten_core::_k_at(src[..], p) != 123 {
         return 1;
     }
     p += 1;
     json_flatten_core::skip_ws(src, p);
-    if p < src.len && src[p] == 125 {
+    if p < src.len && json_flatten_core::_k_at(src[..], p) == 125 {
         p += 1;
         return 0;
     }
@@ -53,25 +53,25 @@ recursive fn walk_obj(src: const u8[:], p: i64&, prefix: const u8[:], depth: i64
         var full: u8[95] = [0; 95];
         var flen: i64    = 0;
         for i in prefix.len {
-            full[flen] = prefix[i];
+            full[json_flatten_core::_k_idx(flen, 95)] = json_flatten_core::_k_at(prefix[..], i);
             flen += 1;
         }
         if flen > 0 {
-            full[flen] = 46;
+            full[json_flatten_core::_k_idx(flen, 95)] = 46;
             flen += 1;
         }
         for i in ks..ke {
-            full[flen] = src[i];
+            full[json_flatten_core::_k_idx(flen, 95)] = json_flatten_core::_k_at(src[..], i);
             flen += 1;
         }
         json_flatten_core::skip_ws(src, p);
-        if p >= src.len || src[p] != 58 {
+        if p >= src.len || json_flatten_core::_k_at(src[..], p) != 58 {
             return 1;
         }
         p += 1;
         json_flatten_core::skip_ws(src, p);
-        if p < src.len && src[p] == 123 {
-            let rc_sub = walk_obj(src, p, full[..flen], depth + 1, max_depth, out);
+        if p < src.len && json_flatten_core::_k_at(src[..], p) == 123 {
+            let rc_sub = walk_obj(src, p, json_flatten_core::_k_sub(full[..], 0, flen), depth + 1, max_depth, out);
             if rc_sub != 0 {
                 return rc_sub;
             }
@@ -83,13 +83,13 @@ recursive fn walk_obj(src: const u8[:], p: i64&, prefix: const u8[:], depth: i64
             if out.count >= 32 {
                 return 3;
             }
-            out.items[out.count] = FlatItem { path: full[..flen], value: src[vs..ve] };
+            out.items[(out.count) & 31] = FlatItem { path: json_flatten_core::_k_sub(full[..], 0, flen), value: json_flatten_core::_k_sub(src[..], vs, ve) };
             out.count += 1;
         }
         json_flatten_core::skip_ws(src, p);
-        if p < src.len && src[p] == 44 {
+        if p < src.len && json_flatten_core::_k_at(src[..], p) == 44 {
             p += 1;
-        } else if p < src.len && src[p] == 125 {
+        } else if p < src.len && json_flatten_core::_k_at(src[..], p) == 125 {
             p += 1;
             return 0;
         } else {
